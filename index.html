@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kotak Masuk — Inbox</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --green:#1db954; --green-dark:#16a34a; --green-soft:#eaf7ee; --green-softer:#f2fbf4;
+    --border:#e8eae8; --border-2:#eef0ee; --text:#171a17; --muted:#7a807a; --muted2:#9aa09a;
+    --bg:#fbfcfb; --hover:#f4f6f4; --selected:#eef7f0;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:#fff;color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;font-size:14px;-webkit-font-smoothing:antialiased}
+  button{font:inherit;background:none;border:0;cursor:pointer;color:inherit}
+  input{font:inherit;outline:none}
+  svg{display:block;flex:none}
+
+  /* ===== TOP BAR ===== */
+  .topbar{height:52px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 14px;flex:none;background:#fff;z-index:5}
+  .topbar .icon-btn{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:#3d423d}
+  .topbar .icon-btn:hover{background:var(--hover)}
+  .global-search{width:340px;height:34px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;color:var(--muted);background:#fff}
+  .global-search input{border:0;flex:1;font-size:13.5px;color:var(--text)}
+  .global-search input::placeholder{color:var(--muted2)}
+  .kbd{font-size:11px;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--muted);background:#fbfcfb}
+  .spacer{flex:1}
+  .status-pill{display:flex;align-items:center;gap:7px;height:32px;padding:0 10px;border:1px solid #cdeed6;background:var(--green-softer);color:#15803d;border-radius:999px;font-weight:600;font-size:13px}
+  .status-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .bell{position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:#3d423d}
+  .bell:hover{background:var(--hover)}
+  .bell .badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+
+  /* ===== PUSH BANNER ===== */
+  .banner{margin:10px 12px 0;border:1px solid var(--border);background:#fbfcfb;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:13.5px;color:#3d423d}
+  .banner.hidden{display:none}
+  .banner b{color:var(--text);font-weight:600}
+  .banner .grow{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{height:32px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:#fff;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{background:var(--hover)}
+  .btn-green{background:var(--green-dark);border-color:var(--green-dark);color:#fff}
+  .btn-green:hover{background:#15803d}
+  .x-btn{width:30px;height:30px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
+  .x-btn:hover{background:var(--hover);color:var(--text)}
+
+  /* ===== LAYOUT ===== */
+  .layout{flex:1;display:flex;min-height:0;margin-top:10px;border-top:1px solid var(--border)}
+
+  /* icon rail */
+  .rail{width:52px;border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:2px;background:#fff;flex:none}
+  .rail button{width:36px;height:36px;display:grid;place-items:center;border-radius:9px;color:#5b615b;position:relative}
+  .rail button:hover{background:var(--hover);color:var(--text)}
+  .rail button.active{background:var(--green-soft);color:var(--green-dark)}
+  .rail .sp{flex:1}
+  .avatar-mini{width:28px;height:28px;border-radius:8px;background:#171a17;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+  .rail .gift{color:#f59e0b}
+
+  /* filter sidebar */
+  .sidebar{width:252px;border-right:1px solid var(--border);padding:14px 10px;overflow-y:auto;flex:none;background:#fff}
+  .sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:2px 8px 12px}
+  .sidebar-head h2{font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+  .sidebar-head button{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
+  .sidebar-head button:hover{background:var(--hover)}
+  .section-label{font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--muted2);padding:10px 10px 6px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+  .folder{display:flex;align-items:center;gap:9px;width:100%;padding:7px 10px;border-radius:8px;font-size:13.5px;color:#2e332e;text-align:left}
+  .folder:hover{background:var(--hover)}
+  .folder.active{background:var(--selected);font-weight:600;color:var(--text)}
+  .folder .count{margin-left:auto;font-size:12.5px;color:var(--muted)}
+  .folder.active .count{color:var(--text)}
+  .channel-body{overflow:hidden;transition:.2s}
+  .channel-body.closed{display:none}
+  .channel-dot{width:20px;display:grid;place-items:center}
+
+  /* conversation list */
+  .list-col{width:372px;border-right:1px solid var(--border);display:flex;flex-direction:column;flex:none;background:#fff;min-height:0}
+  .list-tools{padding:12px 12px 10px;border-bottom:1px solid var(--border-2)}
+  .list-tools .row{display:flex;align-items:center;gap:8px}
+  .search-box{flex:1;height:36px;border:1px solid var(--border);border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--muted)}
+  .search-box input{border:0;flex:1;font-size:13.5px;min-width:0}
+  .search-box input::placeholder{color:var(--muted2)}
+  .refresh{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:#3d423d}
+  .refresh:hover{background:var(--hover)}
+  .refresh.spin svg{animation:spin .6s ease}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .filter-row{margin-top:10px;display:flex;gap:8px;align-items:center}
+  .chip{height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12.5px;font-weight:600;display:inline-flex;gap:6px;align-items:center;color:#2e332e}
+  .chip:hover{background:var(--hover)}
+  .chip.on{background:var(--text);color:#fff;border-color:var(--text)}
+  .count-note{margin-left:auto;font-size:12px;color:var(--muted)}
+  .conv-list{flex:1;overflow-y:auto;padding:6px}
+  .conv{display:flex;gap:10px;width:100%;text-align:left;padding:10px;border-radius:10px;align-items:flex-start}
+  .conv:hover{background:var(--hover)}
+  .conv.active{background:var(--selected)}
+  .conv .ava{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;position:relative}
+  .conv .ava .ch{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center}
+  .conv .main{flex:1;min-width:0}
+  .conv .top{display:flex;align-items:baseline;gap:8px}
+  .conv .name{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv .time{margin-left:auto;font-size:11.5px;color:var(--muted2);flex:none}
+  .conv.unread .time{color:var(--green-dark);font-weight:700}
+  .conv .preview{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .conv.unread .preview{color:#2e332e;font-weight:500}
+  .conv .meta{display:flex;gap:6px;margin-top:6px;align-items:center}
+  .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#f1f3f1;color:#5b615b}
+  .tag.green{background:var(--green-soft);color:#15803d}
+  .tag.amber{background:#fef6e0;color:#b45309}
+  .tag.red{background:#fdecec;color:#b91c1c}
+  .unread-dot{margin-left:auto;min-width:18px;height:18px;border-radius:999px;background:var(--green-dark);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+  .empty-list{padding:56px 28px;text-align:center}
+  .empty-icon{width:64px;height:64px;border-radius:50%;background:var(--green-soft);display:grid;place-items:center;margin:0 auto 14px;color:var(--green-dark)}
+  .empty-list h3{font-size:14.5px;font-weight:700}
+  .empty-list p{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:6px}
+
+  /* main pane */
+  .main-pane{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff}
+  .main-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+  .main-empty .empty-icon{width:76px;height:76px}
+  .main-empty h2{font-size:20px;font-weight:700;letter-spacing:-.02em}
+  .main-empty p{color:var(--muted);font-size:14px;line-height:1.6;margin-top:8px;max-width:380px}
+  .channels-note{margin-top:16px;display:flex;gap:8px;align-items:center;font-size:13px;color:#3d423d;font-weight:500}
+
+  .thread{display:none;flex:1;flex-direction:column;min-height:0}
+  .thread.show{display:flex}
+  .thread-head{height:58px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 16px;flex:none}
+  .thread-head .ava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+  .thread-head h3{font-size:14px;font-weight:700;line-height:1.2}
+  .thread-head .sub{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-top:1px}
+  .head-actions{margin-left:auto;display:flex;gap:6px}
+  .head-actions .btn{height:32px}
+  .messages{flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:10px;background:#fcfdfc}
+  .day{align-self:center;font-size:11.5px;color:var(--muted);background:#fff;border:1px solid var(--border-2);padding:3px 10px;border-radius:999px;font-weight:600}
+  .bubble{max-width:62%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .bubble .t{display:block;font-size:11px;margin-top:5px;opacity:.65;text-align:right}
+  .bubble.in{align-self:flex-start;background:#fff;border:1px solid var(--border);border-bottom-left-radius:5px}
+  .bubble.out{align-self:flex-end;background:#dcf5e3;border-bottom-right-radius:5px}
+  .composer{border-top:1px solid var(--border);padding:12px 16px;flex:none;background:#fff}
+  .composer-box{border:1px solid var(--border);border-radius:12px;padding:8px}
+  .composer-box:focus-within{border-color:#bfe6c9;box-shadow:0 0 0 3px var(--green-soft)}
+  .composer textarea{width:100%;border:0;resize:none;font:inherit;font-size:13.5px;min-height:38px;outline:none;padding:4px 6px}
+  .composer textarea::placeholder{color:var(--muted2)}
+  .composer-bar{display:flex;align-items:center;gap:4px;padding:2px 2px 0}
+  .composer-bar .icon-btn{width:30px;height:30px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
+  .composer-bar .icon-btn:hover{background:var(--hover);color:var(--text)}
+  .send{margin-left:auto;height:32px;padding:0 14px;border-radius:8px;background:var(--green-dark);color:#fff;font-weight:700;font-size:13px;display:inline-flex;gap:7px;align-items:center}
+  .send:hover{background:#15803d}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,16px);background:#171a17;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:20}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:980px){.sidebar{display:none}.global-search{width:200px}}
+  @media(max-width:720px){.list-col{width:100%}.main-pane{display:none}.main-pane.open{display:flex;position:fixed;inset:52px 0 0;background:#fff;z-index:10}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="icon-btn" title="Panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+  <div class="global-search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="globalSearch" placeholder="Cari">
+    <span class="kbd">⌘ K</span>
+  </div>
+  <div class="spacer"></div>
+  <button class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Tersedia</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="bell" id="bellBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="badge" id="bellBadge">3</span></button>
+</header>
+
+<div class="banner" id="banner">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+  <span class="grow"><b>Aktifkan notifikasi push</b> untuk mendapatkan pemberitahuan pesan baru secara instan</span>
+  <button class="btn" id="activateBtn">Aktifkan</button>
+  <button class="x-btn" id="closeBanner" aria-label="Tutup"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+
+<div class="layout">
+  <!-- Icon rail -->
+  <nav class="rail" aria-label="Navigasi">
+    <button class="active" title="Kotak Masuk"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg></button>
+    <button title="Otomasi"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button>
+    <button title="Kontak"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button title="Broadcast"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+    <button title="Galeri"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L6 23"/></svg></button>
+    <button title="Tim"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></button>
+    <button title="Laporan"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg></button>
+    <button title="Pengaturan"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1Z"/></svg></button>
+    <div class="sp"></div>
+    <button class="gift" title="Hadiah"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9M12 8s-4 0-4-2.5S12 2 12 8ZM12 8s4 0 4-2.5S12 2 12 8Z"/></svg></button>
+    <div class="avatar-mini">RE</div>
+  </nav>
+
+  <!-- Filter sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-head"><h2>Tampilan &amp; Filter</h2><button title="Sembunyikan"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button></div>
+    <div class="section-label">FOLDER</div>
+    <div id="folders"></div>
+    <div class="section-label" id="channelToggle"><span>SALURAN</span><svg id="channelChevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></div>
+    <div class="channel-body closed" id="channelBody">
+      <button class="folder" data-channel="WhatsApp"><span class="channel-dot"><span style="width:9px;height:9px;border-radius:50%;background:#22c55e;display:block"></span></span>WhatsApp<span class="count" data-ch-count="WhatsApp">0</span></button>
+      <button class="folder" data-channel="Instagram"><span class="channel-dot"><span style="width:9px;height:9px;border-radius:50%;background:#ec4899;display:block"></span></span>Instagram<span class="count" data-ch-count="Instagram">0</span></button>
+      <button class="folder" data-channel="Messenger"><span class="channel-dot"><span style="width:9px;height:9px;border-radius:50%;background:#3b82f6;display:block"></span></span>Messenger<span class="count" data-ch-count="Messenger">0</span></button>
+    </div>
+  </aside>
+
+  <!-- Conversation list -->
+  <section class="list-col">
+    <div class="list-tools">
+      <div class="row">
+        <label class="search-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="searchInput" placeholder="Cari percakapan..."></label>
+        <button class="refresh" id="refreshBtn" title="Muat ulang"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg></button>
+      </div>
+      <div class="filter-row">
+        <button class="chip" id="filterBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h13M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Filter</button>
+        <button class="chip" data-quick="unread">Belum dibaca</button>
+        <button class="chip" data-quick="mine">Ditugaskan ke saya</button>
+        <span class="count-note" id="countNote"></span>
+      </div>
+    </div>
+    <div class="conv-list" id="convList"></div>
+  </section>
+
+  <!-- Main pane -->
+  <main class="main-pane" id="mainPane">
+    <div class="main-empty" id="mainEmpty">
+      <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg></div>
+      <h2>Percakapan</h2>
+      <p>Pilih percakapan dari daftar untuk melihat dan membalas pesan</p>
+      <div class="channels-note"><span style="color:#16a34a;font-weight:700">● WhatsApp</span><span style="color:#c7ccc7">•</span><span style="color:#ec4899;font-weight:700">● Instagram</span></div>
+    </div>
+
+    <div class="thread" id="thread">
+      <div class="thread-head">
+        <button class="x-btn" id="backBtn" style="display:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="ava" id="threadAva">A</div>
+        <div><h3 id="threadName">—</h3><div class="sub" id="threadSub">—</div></div>
+        <div class="head-actions">
+          <button class="btn" id="assignBtn">Tugaskan ke saya</button>
+          <button class="btn btn-green" id="doneBtn">Selesai</button>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="composer">
+        <div class="composer-box">
+          <textarea id="composerInput" placeholder="Tulis balasan...  (Enter untuk kirim, Shift+Enter baris baru)" rows="2"></textarea>
+          <div class="composer-bar">
+            <button class="icon-btn" title="Emoji"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg></button>
+            <button class="icon-btn" title="Lampirkan"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.3-9.3a4.5 4.5 0 0 1 6.4 6.4l-9.3 9.2a3 3 0 0 1-4.3-4.2l8.5-8.5"/></svg></button>
+            <button class="send" id="sendBtn">Kirim <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FOLDERS=[
+  {id:'all',label:'Semua Kotak Masuk',color:'#16a34a',icon:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/>'},
+  {id:'unread',label:'Belum Dibaca',color:'#3d423d',icon:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'},
+  {id:'mine',label:'Ditugaskan ke Saya',color:'#3d423d',icon:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'},
+  {id:'unassigned',label:'Belum Ditugaskan',color:'#3d423d',icon:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>'},
+  {id:'waiting',label:'Menunggu tim',color:'#f59e0b',icon:'<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12 7.6 16.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4A2 2 0 0 0 17 6.2V2"/>'},
+  {id:'help',label:'Perlu bantuan',color:'#ef4444',icon:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>'},
+  {id:'done',label:'Selesai',color:'#16a34a',icon:'<circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.5 2.5L16 9.5"/>'},
+];
+let conversations=[
+  {id:1,name:'Sari Wulandari',channel:'WhatsApp',color:'#16a34a',time:'09.41',unread:2,folder:'unread',assigned:null,tag:'Order',preview:'Kak, paket saya sudah sampai belum ya?',messages:[{from:'in',text:'Halo kak, selamat pagi',time:'09.38'},{from:'in',text:'Kak, paket saya sudah sampai belum ya? Nomor resinya ini kak: JX38291044',time:'09.41'}]},
+  {id:2,name:'@dinda.makeup',channel:'Instagram',color:'#ec4899',time:'09.12',unread:1,folder:'unread',assigned:null,tag:'Tanya produk',preview:'Shade 03 masih ready kak?',messages:[{from:'in',text:'Kak shade 03 masih ready?',time:'09.10'},{from:'in',text:'Kalau ready aku mau checkout 2 ya kak',time:'09.12'}]},
+  {id:3,name:'Budi Santoso',channel:'WhatsApp',color:'#0ea5e9',time:'08.57',unread:0,folder:'mine',assigned:'me',tag:'Komplain',preview:'Baik kak, terima kasih banyak',messages:[{from:'in',text:'Kak barangnya ada yang retak sedikit',time:'08.40'},{from:'out',text:'Mohon maaf kak, boleh kirim foto kerusakannya? Nanti kami bantu ganti baru.',time:'08.48'},{from:'in',text:'Baik kak, terima kasih banyak',time:'08.57'}]},
+  {id:4,name:'Rina Amelia',channel:'Messenger',color:'#3b82f6',time:'Kemarin',unread:0,folder:'waiting',assigned:'team',tag:'Menunggu tim',preview:'Ditunggu konfirmasinya ya kak',messages:[{from:'in',text:'Kak bisa request warna custom?',time:'Kemarin'},{from:'out',text:'Bisa kak, aku teruskan ke tim produksi dulu ya',time:'Kemarin'},{from:'in',text:'Ditunggu konfirmasinya ya kak',time:'Kemarin'}]},
+  {id:5,name:'Andi Pratama',channel:'WhatsApp',color:'#f59e0b',time:'Kemarin',unread:1,folder:'help',assigned:null,tag:'Perlu bantuan',preview:'Sudah transfer tapi belum terkonfirmasi',messages:[{from:'in',text:'Kak saya sudah transfer tapi belum terkonfirmasi',time:'Kemarin'},{from:'in',text:'Ini bukti transfernya kak',time:'Kemarin'}]},
+  {id:6,name:'@toko.berkah',channel:'Instagram',color:'#8b5cf6',time:'Senin',unread:0,folder:'done',assigned:'me',tag:'Selesai',preview:'Siap kak, ditunggu order berikutnya',messages:[{from:'in',text:'Makasih kak, barang sudah diterima',time:'Senin'},{from:'out',text:'Sama-sama kak, ditunggu order berikutnya ya',time:'Senin'}]},
+];
+let activeFolder='all', activeChannel=null, activeId=null, quick=null, query='';
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+function folderCount(f){if(f==='all')return conversations.filter(c=>c.folder!=='done').length;return conversations.filter(c=>c.folder===f).length}
+function renderFolders(){
+  $('#folders').innerHTML=FOLDERS.map(f=>'<button class="folder '+(activeFolder===f.id&&!activeChannel?'active':'')+'" data-folder="'+f.id+'"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="'+f.color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+f.icon+'</svg>'+f.label+'<span class="count">'+folderCount(f.id)+'</span></button>').join('');
+  document.querySelectorAll('[data-folder]').forEach(b=>b.onclick=()=>{activeFolder=b.dataset.folder;activeChannel=null;quick=null;syncChips();renderAll()});
+  ['WhatsApp','Instagram','Messenger'].forEach(ch=>{const el=document.querySelector('[data-ch-count="'+ch+'"]');if(el)el.textContent=conversations.filter(c=>c.channel===ch&&c.folder!=='done').length});
+  document.querySelectorAll('[data-channel]').forEach(b=>b.onclick=()=>{activeChannel=b.dataset.channel;renderAll()});
+  const totalUnread=conversations.reduce((a,c)=>a+(c.unread||0),0);
+  $('#bellBadge').textContent=totalUnread; $('#bellBadge').style.display=totalUnread?'grid':'none';
+}
+function filtered(){
+  return conversations.filter(c=>{
+    if(activeChannel&&c.channel!==activeChannel)return false;
+    if(quick==='unread'&&!c.unread)return false;
+    if(quick==='mine'&&c.assigned!=='me')return false;
+    if(!quick){if(activeFolder==='all'){if(c.folder==='done')return false}else if(c.folder!==activeFolder)return false}
+    if(query&&!(c.name+' '+c.preview+' '+c.channel).toLowerCase().includes(query))return false;
+    return true;
+  });
+}
+function renderList(){
+  const list=filtered();
+  $('#countNote').textContent=list.length?list.length+' percakapan':'';
+  if(!list.length){
+    $('#convList').innerHTML='<div class="empty-list"><div class="empty-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg></div><h3>Belum ada percakapan</h3><p>Pesan dari WhatsApp, Instagram, Messenger, dan OneRoom akan muncul di sini</p></div>';
+    return;
+  }
+  $('#convList').innerHTML=list.map(c=>{
+    const initials=c.name.replace('@','').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const chColor=c.channel==='WhatsApp'?'#22c55e':c.channel==='Instagram'?'#ec4899':'#3b82f6';
+    const tagCls=c.folder==='help'?'red':c.folder==='waiting'?'amber':c.folder==='done'?'green':'';
+    return '<button class="conv '+(c.unread?'unread':'')+' '+(activeId===c.id?'active':'')+'" data-conv="'+c.id+'"><span class="ava" style="background:'+c.color+'">'+initials+'<span class="ch" style="background:'+chColor+'"></span></span><span class="main"><span class="top"><span class="name">'+esc(c.name)+'</span><span class="time">'+c.time+'</span></span><span class="preview">'+esc(c.preview)+'</span><span class="meta"><span class="tag '+tagCls+'">'+esc(c.tag)+'</span><span class="tag">'+c.channel+'</span>'+(c.unread?'<span class="unread-dot">'+c.unread+'</span>':'')+'</span></span></button>';
+  }).join('');
+  document.querySelectorAll('[data-conv]').forEach(b=>b.onclick=()=>openConv(+b.dataset.conv));
+}
+function openConv(id){
+  activeId=id; const c=conversations.find(x=>x.id===id); if(!c)return;
+  c.unread=0;
+  $('#mainEmpty').style.display='none'; $('#thread').classList.add('show'); $('#mainPane').classList.add('open');
+  if(window.innerWidth<=720)$('#backBtn').style.display='grid';
+  $('#threadAva').textContent=c.name.replace('@','').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  $('#threadAva').style.background=c.color;
+  $('#threadName').textContent=c.name;
+  $('#threadSub').innerHTML='<span style="width:7px;height:7px;border-radius:50%;background:'+(c.channel==='Instagram'?'#ec4899':'#22c55e')+';display:inline-block"></span>'+c.channel+(c.assigned==='me'?' • Ditugaskan ke saya':c.assigned==='team'?' • Menunggu tim':' • Belum ditugaskan');
+  $('#assignBtn').textContent=c.assigned==='me'?'Ditugaskan ke saya':'Tugaskan ke saya';
+  renderMessages(c); renderFolders(); renderList();
+  $('#composerInput').focus();
+}
+function renderMessages(c){
+  $('#messages').innerHTML='<div class="day">Hari ini</div>'+c.messages.map(m=>'<div class="bubble '+(m.from==='out'?'out':'in')+'">'+esc(m.text)+'<span class="t">'+m.time+'</span></div>').join('');
+  $('#messages').scrollTop=$('#messages').scrollHeight;
+}
+function renderAll(){renderFolders();renderList()}
+function syncChips(){document.querySelectorAll('[data-quick]').forEach(b=>b.classList.toggle('on',quick===b.dataset.quick))}
+function now(){return new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace(':','.')}
+function send(){
+  const ta=$('#composerInput'); const text=ta.value.trim(); if(!text||!activeId)return;
+  const c=conversations.find(x=>x.id===activeId);
+  c.messages.push({from:'out',text,time:now()}); c.preview=text; c.time=now();
+  ta.value=''; renderMessages(c); renderList();
+}
+$('#sendBtn').onclick=send;
+$('#composerInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+$('#searchInput').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();renderList()});
+$('#globalSearch').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();$('#searchInput').value=e.target.value;renderList()});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#globalSearch').focus()}});
+document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{quick=quick===b.dataset.quick?null:b.dataset.quick;syncChips();renderAll()});
+$('#filterBtn').onclick=()=>toast('Filter: tampilkan semua saluran & status');
+$('#refreshBtn').onclick=e=>{e.currentTarget.classList.remove('spin');void e.currentTarget.offsetWidth;e.currentTarget.classList.add('spin');renderAll();toast('Daftar percakapan diperbarui')};
+$('#closeBanner').onclick=()=>$('#banner').classList.add('hidden');
+$('#activateBtn').onclick=()=>{$('#banner').classList.add('hidden');toast('Notifikasi push diaktifkan')};
+$('#statusPill').onclick=()=>{const on=$('#statusText').textContent==='Tersedia';$('#statusText').textContent=on?'Sibuk':'Tersedia';toast('Status diubah ke '+(on?'Sibuk':'Tersedia'))};
+$('#bellBtn').onclick=()=>{activeFolder='unread';activeChannel=null;quick=null;syncChips();renderAll()};
+$('#channelToggle').onclick=()=>{const b=$('#channelBody');b.classList.toggle('closed');$('#channelChevron').innerHTML=b.classList.contains('closed')?'<path d="m9 6 6 6-6 6"/>':'<path d="m6 9 6 6 6-6"/>'};
+$('#assignBtn').onclick=()=>{const c=conversations.find(x=>x.id===activeId);if(!c)return;c.assigned='me';c.folder='mine';openConv(c.id);toast('Percakapan ditugaskan ke kamu')};
+$('#doneBtn').onclick=()=>{const c=conversations.find(x=>x.id===activeId);if(!c)return;c.folder='done';c.unread=0;activeId=null;$('#thread').classList.remove('show');$('#mainEmpty').style.display='flex';$('#mainPane').classList.remove('open');renderAll();toast('Percakapan ditandai selesai')};
+$('#backBtn').onclick=()=>{$('#mainPane').classList.remove('open');$('#thread').classList.remove('show');$('#mainEmpty').style.display='flex';activeId=null;renderList()};
+document.querySelectorAll('.rail button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.rail button').forEach(x=>x.classList.remove('active'));b.classList.add('active')});
+renderAll();
+</script>
+</body>
+</html>
